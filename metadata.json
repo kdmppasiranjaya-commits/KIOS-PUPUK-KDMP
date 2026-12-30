@@ -1,0 +1,6 @@
+{
+  "name": "KDMP Kios Pupuk",
+  "description": "Sistem penghitung data penyaluran pupuk subsidi berdasarkan kuota e-RDKK dan wilayah petani, lengkap dengan laporan bulanan, grafik distribusi, unggah PDF e-RDKK otomatis, harga HET, biaya operasional transportasi transparan, dan sinkronisasi Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

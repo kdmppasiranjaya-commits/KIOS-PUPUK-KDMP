@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle slim scrollbars for Windows/Linux PC & laptop browsers */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.45);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Official Google Sign-In Material button styling */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -webkit-appearance: none;
+  background-color: #ffffff;
+  background-image: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: #0f172a;
+  cursor: pointer;
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  height: 44px;
+  letter-spacing: 0.01em;
+  outline: none;
+  overflow: hidden;
+  padding: 0 18px;
+  position: relative;
+  text-align: center;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  vertical-align: middle;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.gsi-material-button:focus-visible {
+  outline: 2px solid #15803d;
+  outline-offset: 2px;
+}
+
+.gsi-material-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.gsi-material-button .gsi-material-button-content-wrapper {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 12px;
+  height: 100%;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+}
+
+.gsi-material-button .gsi-material-button-icon {
+  height: 20px;
+  min-width: 20px;
+  width: 20px;
+}
+
+.gsi-material-button .gsi-material-button-contents {
+  flex-grow: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Translucent Frosted Glass System (Agraris & Aurora) */
+.theme-aurora-bg {
+  background:
+    radial-gradient(at 8% 12%, rgba(16, 185, 129, 0.22) 0px, transparent 52%),
+    radial-gradient(at 88% 16%, rgba(14, 165, 233, 0.18) 0px, transparent 50%),
+    radial-gradient(at 78% 86%, rgba(245, 158, 11, 0.16) 0px, transparent 50%),
+    radial-gradient(at 18% 82%, rgba(20, 184, 166, 0.18) 0px, transparent 52%),
+    linear-gradient(135deg, #f0fdf8 0%, #f4f9fc 52%, #fefaf2 100%);
+}
+
+html[data-theme='agraris'] .glass-shell-panel,
+html[data-theme='aurora'] .glass-shell-panel {
+  background-color: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: 0 8px 30px -16px rgba(15, 23, 42, 0.16);
+}
+
+html[data-theme='agraris'] .glass-topbar,
+html[data-theme='aurora'] .glass-topbar {
+  background-color: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border-bottom-color: rgba(255, 255, 255, 0.82);
+}
+
+/* Give content cards & chart sections crisp translucent glass depth */
+html[data-theme='agraris'] main section.bg-white,
+html[data-theme='agraris'] main aside.bg-white,
+html[data-theme='agraris'] main form.bg-white,
+html[data-theme='agraris'] main .glass-kpi-strip,
+html[data-theme='aurora'] main section.bg-white,
+html[data-theme='aurora'] main aside.bg-white,
+html[data-theme='aurora'] main form.bg-white,
+html[data-theme='aurora'] main .glass-kpi-strip {
+  background-color: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 12px 32px -18px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Clean translucent hairline dividers for responsive multi-column stat grids */
+.kpi-hairline-grid {
+  background-color: rgba(203, 213, 225, 0.65);
+}
+html[data-theme='agraris'] .kpi-hairline-grid,
+html[data-theme='aurora'] .kpi-hairline-grid {
+  background-color: rgba(203, 213, 225, 0.45);
+}
+.kpi-hairline-grid > div {
+  background-color: rgba(255, 255, 255, 0.96);
+}
+html[data-theme='agraris'] .kpi-hairline-grid > div,
+html[data-theme='aurora'] .kpi-hairline-grid > div {
+  background-color: rgba(255, 255, 255, 0.78);
+}
+
+html[data-theme='agraris'] main thead.bg-slate-50,
+html[data-theme='aurora'] main thead.bg-slate-50 {
+  background-color: rgba(241, 245, 249, 0.72);
+}
+
+html[data-theme='agraris'] main tfoot.bg-slate-50,
+html[data-theme='aurora'] main tfoot.bg-slate-50 {
+  background-color: rgba(241, 245, 249, 0.76);
+}
+
+html[data-theme='agraris'] main tr.hover\:bg-slate-50:hover,
+html[data-theme='aurora'] main tr.hover\:bg-slate-50:hover {
+  background-color: rgba(255, 255, 255, 0.66);
+}
+
+html[data-theme='agraris'] main input:not([type='checkbox']):not([type='radio']),
+html[data-theme='agraris'] main select,
+html[data-theme='aurora'] main input:not([type='checkbox']):not([type='radio']),
+html[data-theme='aurora'] main select {
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-full {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+  }
+}
