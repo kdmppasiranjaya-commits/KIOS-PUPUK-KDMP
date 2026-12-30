@@ -9,6 +9,7 @@ import {
   LogIn,
 } from 'lucide-react';
 import { AuthStatusResponse } from '../lib/localAuth';
+import heroImage from '../assets/images/kdmp_rice_field_1798632968344.jpg';
 
 interface SignedOutLandingProps {
   onSignIn: () => void;
@@ -27,7 +28,7 @@ interface SignedOutLandingProps {
   onClearLocalError: () => void;
 }
 
-const HERO_IMAGE = '/src/assets/images/kdmp_rice_field_1798632968344.jpg';
+const HERO_IMAGE = heroImage;
 
 export function SignedOutLanding({
   onSignIn,
