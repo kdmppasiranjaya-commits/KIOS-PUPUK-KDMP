@@ -38,6 +38,7 @@ import {
   formatDriveFileSize,
   listDrivePdfFiles,
 } from '../lib/driveApi';
+import { isStaticPagesHost } from '../lib/browserLocalAuth';
 import { ConfirmModal } from './ConfirmModal';
 
 interface ErdkkViewProps {
@@ -316,6 +317,16 @@ export function ErdkkView({
     }
     if (filesToProcess.length === 0) return;
 
+    if (isStaticPagesHost()) {
+      setShowDriveModal(false);
+      setImportNotice(null);
+      setBatchSummary([]);
+      setParseError(
+        'Pembacaan PDF e-RDKK otomatis memerlukan server backend aktif, sehingga tidak tersedia di halaman statis GitHub Pages. Buka aplikasi melalui tautan resmi AI Studio untuk mengekstrak PDF otomatis, atau gunakan tombol Impor Excel/CSV / Tambah Petani.'
+      );
+      return;
+    }
+
     setShowDriveModal(false);
     setParseError(null);
     setImportNotice(null);
@@ -451,12 +462,39 @@ export function ErdkkView({
           }),
         });
 
-        const data = await res.json();
+        const rawText = await res.text();
+        let data: Record<string, unknown> | null = null;
+        try {
+          data = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : null;
+        } catch {
+          const isHtml = /^\s*</.test(rawText);
+          if (res.status === 404 || res.status === 405) {
+            throw new Error(
+              'Layanan pembacaan PDF otomatis tidak tersedia di hosting ini. Buka aplikasi lewat tautan resmi AI Studio.'
+            );
+          }
+          if (res.status === 413) {
+            throw new Error(
+              'Ukuran batch PDF terlalu besar untuk diproses sekaligus. Coba pilih lebih sedikit file (1–2 PDF).'
+            );
+          }
+          if (res.status === 502 || res.status === 504) {
+            throw new Error(
+              `Server kehabisan waktu saat memproses batch PDF (HTTP ${res.status}). Coba pilih 1–2 file sekaligus.`
+            );
+          }
+          throw new Error(
+            isHtml
+              ? `Server mengembalikan halaman error HTML (HTTP ${res.status}), bukan data hasil pembacaan PDF.`
+              : `Format respons server tidak valid (HTTP ${res.status}).`
+          );
+        }
         if (res.status === 429 || data?.code === 'RATE_LIMIT') {
           hitRateLimit = true;
-          rateLimitMessage =
+          rateLimitMessage = String(
             data?.error ||
-            'Kuota harian gratis API Gemini sedang penuh (429). Silakan coba lagi nanti atau pilih API key berbayar di panel Settings > Secrets.';
+              'Kuota harian gratis API Gemini sedang penuh (429). Silakan coba lagi nanti atau pilih API key berbayar di panel Settings > Secrets.'
+          );
           for (const d of downloaded) {
             summary.push({
               fileName: d.file.name,
@@ -480,10 +518,10 @@ export function ErdkkView({
         }
 
         if (!res.ok) {
-          throw new Error(data?.error || 'Gagal membaca isi dokumen PDF e-RDKK.');
+          throw new Error(String(data?.error || 'Gagal membaca isi dokumen PDF e-RDKK.'));
         }
 
-        const parsed = data as ErdkkParseResult;
+        const parsed = data as unknown as ErdkkParseResult;
         if (!firstMeta) firstMeta = parsed.metadata;
 
         // Count farmers per source file in this chunk
@@ -827,6 +865,11 @@ export function ErdkkView({
             <p className="mt-1 text-sm text-slate-600">
               Pilih satu atau beberapa file PDF e-RDKK sekaligus langsung dari Google Drive Anda tanpa membuka file explorer perangkat. Sistem akan membaca seluruh tabel petani, NIK, Poktan, wilayah, luas lahan, serta kuota pupuk secara berurutan lalu menggabungkannya dalam satu pratinjau.
             </p>
+            {isStaticPagesHost() && (
+              <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                Catatan: Pembacaan PDF otomatis memerlukan server aktif (tersedia melalui tautan resmi AI Studio), bukan halaman HTML statis GitHub Pages. Di sini Anda tetap dapat menambahkan data lewat <strong>Impor Excel/CSV</strong> atau <strong>Tambah Petani</strong>.
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button
