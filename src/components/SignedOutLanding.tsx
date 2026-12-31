@@ -28,6 +28,9 @@ interface SignedOutLandingProps {
   localAuthBusy: boolean;
   localAuthError: string | null;
   onClearLocalError: () => void;
+  showFirebaseSettingsLink?: boolean;
+  firebaseProjectId?: string;
+  onEnterBrowserMode?: () => void;
 }
 
 const HERO_IMAGE = heroImage;
@@ -44,6 +47,9 @@ export function SignedOutLanding({
   localAuthBusy,
   localAuthError,
   onClearLocalError,
+  showFirebaseSettingsLink,
+  firebaseProjectId,
+  onEnterBrowserMode,
 }: SignedOutLandingProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -472,6 +478,16 @@ export function SignedOutLanding({
                   className="mt-3 w-full rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-relaxed text-red-800"
                 >
                   <p>{notice}</p>
+                  {showFirebaseSettingsLink && firebaseProjectId && (
+                    <a
+                      href={`https://console.firebase.google.com/project/${firebaseProjectId}/authentication/settings`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex w-full items-center justify-center rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-900 transition-colors hover:bg-red-100"
+                    >
+                      Buka Pengaturan Authorized Domains Firebase
+                    </a>
+                  )}
                   {showRedirectFallback && onSignInRedirect && (
                     <button
                       type="button"
@@ -482,6 +498,21 @@ export function SignedOutLanding({
                       Masuk Google tanpa pop-up (Redirect)
                     </button>
                   )}
+                </div>
+              )}
+
+              {onEnterBrowserMode && (
+                <div className="mt-3 w-full rounded-md border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-950">
+                  <p className="leading-relaxed">
+                    Halaman GitHub Pages bersifat statis tanpa server backend. Anda tetap dapat langsung membuka dashboard menggunakan penyimpanan lokal browser ini.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onEnterBrowserMode}
+                    className="mt-2 inline-flex w-full items-center justify-center rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+                  >
+                    Masuk Mode Browser (Tanpa Server)
+                  </button>
                 </div>
               )}
 

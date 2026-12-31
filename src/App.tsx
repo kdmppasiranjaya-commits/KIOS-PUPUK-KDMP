@@ -48,6 +48,7 @@ import {
   saveServerDbState,
   setLocalSessionToken,
 } from './lib/localAuth';
+import firebaseConfig from '../firebase-applet-config.json';
 import { SignedOutLanding } from './components/SignedOutLanding';
 import { OverviewView } from './components/OverviewView';
 import { ErdkkView } from './components/ErdkkView';
@@ -141,7 +142,7 @@ const NAV_ITEMS: Array<{
 export default function App() {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [needsAuth, setNeedsAuth] = useState(true);
-  const [authMode, setAuthMode] = useState<'none' | 'local' | 'google'>('none');
+  const [authMode, setAuthMode] = useState<'none' | 'local' | 'google' | 'browser'>('none');
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [localUser, setLocalUser] = useState<LocalAccountUser | null>(null);
@@ -153,6 +154,8 @@ export default function App() {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [offerGoogleRedirect, setOfferGoogleRedirect] = useState(false);
+  const [showFirebaseDomainLink, setShowFirebaseDomainLink] = useState(false);
+  const [isStaticGitHubPages, setIsStaticGitHubPages] = useState(false);
   const [googleBannerNotice, setGoogleBannerNotice] = useState<string | null>(null);
 
   const localAuthActiveRef = useRef(false);
@@ -185,10 +188,19 @@ export default function App() {
     let cancelled = false;
     fetchAuthStatus()
       .then((status) => {
-        if (!cancelled) setAuthStatus(status);
+        if (!cancelled) {
+          setAuthStatus(status);
+          setIsStaticGitHubPages(false);
+        }
       })
       .catch(() => {
-        // Ignore status check errors; user can still attempt sign-in or Google login
+        if (
+          !cancelled &&
+          typeof window !== 'undefined' &&
+          window.location.hostname.endsWith('.github.io')
+        ) {
+          setIsStaticGitHubPages(true);
+        }
       });
 
     const unsubscribe = initAuth(
@@ -214,6 +226,7 @@ export default function App() {
         const info = describeGoogleAuthError(err);
         setAuthNotice(info.message);
         setOfferGoogleRedirect(false);
+        setShowFirebaseDomainLink(Boolean(info.unauthorizedDomain));
         setIsCheckingAuth(false);
       }
     );
@@ -341,6 +354,7 @@ export default function App() {
     setIsSigningIn(true);
     setAuthNotice(null);
     setOfferGoogleRedirect(false);
+    setShowFirebaseDomainLink(false);
     setLocalAuthError(null);
     try {
       const result = await googleSignIn();
@@ -359,6 +373,7 @@ export default function App() {
       } else {
         setAuthNotice(info.message);
         setOfferGoogleRedirect(info.offerRedirect);
+        setShowFirebaseDomainLink(Boolean(info.unauthorizedDomain));
       }
     } finally {
       setIsSigningIn(false);
@@ -369,18 +384,33 @@ export default function App() {
     setIsSigningIn(true);
     setAuthNotice(null);
     setOfferGoogleRedirect(false);
+    setShowFirebaseDomainLink(false);
     try {
       await googleSignInRedirect();
     } catch (err) {
       console.error('Redirect sign in failed:', err);
       const info = describeGoogleAuthError(err);
       setAuthNotice(info.message);
+      setShowFirebaseDomainLink(Boolean(info.unauthorizedDomain));
       setIsSigningIn(false);
     }
   };
 
+  const handleEnterBrowserMode = () => {
+    if (!isStaticGitHubPages) return;
+    localAuthActiveRef.current = true;
+    setAuthMode('browser');
+    setAuthNotice(null);
+    setLocalAuthError(null);
+    setGoogleBannerNotice(null);
+    setNeedsAuth(false);
+  };
+
   const handleLogout = async () => {
     const wasLocal = authMode === 'local';
+    if (authMode === 'browser') {
+      localAuthActiveRef.current = false;
+    }
     if (wasLocal) {
       localAuthActiveRef.current = false;
       await logoutLocalAccount();
@@ -395,6 +425,7 @@ export default function App() {
     }
     setAuthMode('none');
     setGoogleBannerNotice(null);
+    setShowFirebaseDomainLink(false);
     setNeedsAuth(true);
     fetchAuthStatus()
       .then((status) => setAuthStatus(status))
@@ -404,9 +435,11 @@ export default function App() {
   const handleAuthExpired = () => {
     clearAccessToken();
     setAccessToken(null);
-    if (authMode === 'local') {
+    if (authMode === 'local' || authMode === 'browser') {
       setGoogleBannerNotice(
-        'Izin akses Google Drive/Sheets perlu diperbarui. Data kios Anda tetap aman di database.'
+        authMode === 'browser'
+          ? 'Izin akses Google Drive/Sheets perlu diperbarui. Data Anda tetap tersimpan di browser ini.'
+          : 'Izin akses Google Drive/Sheets perlu diperbarui. Data kios Anda tetap aman di database.'
       );
       return;
     }
@@ -602,6 +635,9 @@ export default function App() {
         onSignIn={handleSignIn}
         onSignInRedirect={handleSignInRedirect}
         showRedirectFallback={offerGoogleRedirect}
+        showFirebaseSettingsLink={showFirebaseDomainLink}
+        firebaseProjectId={firebaseConfig.projectId}
+        onEnterBrowserMode={isStaticGitHubPages ? handleEnterBrowserMode : undefined}
         isSigningIn={isSigningIn}
         notice={authNotice}
         authStatus={authStatus}
@@ -617,15 +653,23 @@ export default function App() {
   const displayAccountName =
     authMode === 'local'
       ? localUser?.nama || 'Pengurus Kios'
-      : user?.displayName || 'Pengurus Kios';
+      : authMode === 'browser'
+        ? 'Pengurus Kios'
+        : user?.displayName || 'Pengurus Kios';
   const displayAccountEmail =
-    authMode === 'local' ? localUser?.email || '' : user?.email || '';
+    authMode === 'local'
+      ? localUser?.email || ''
+      : authMode === 'browser'
+        ? 'Penyimpanan lokal browser'
+        : user?.email || '';
   const displayAccountRole =
     authMode === 'local'
       ? localUser?.role === 'admin'
         ? 'Admin'
         : 'Petugas'
-      : null;
+      : authMode === 'browser'
+        ? 'Lokal'
+        : null;
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeView) || NAV_ITEMS[0];
 

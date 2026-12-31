@@ -47,6 +47,7 @@ export function describeGoogleAuthError(err: unknown): {
   message: string;
   code: string;
   offerRedirect: boolean;
+  unauthorizedDomain?: boolean;
 } {
   const code = getAuthErrorCode(err);
   const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
@@ -57,6 +58,7 @@ export function describeGoogleAuthError(err: unknown): {
       return {
         code,
         offerRedirect: false,
+        unauthorizedDomain: true,
         message: `Domain "${hostname || 'ini'}" belum diizinkan untuk login Google. Tambahkan domain tersebut di Firebase Console (Authentication → Settings → Authorized domains), atau buka aplikasi melalui tautan resmi AI Studio.`,
       };
     case 'auth/popup-blocked':
