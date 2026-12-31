@@ -29,7 +29,14 @@ import {
 } from './types/fertilizer';
 import { DEFAULT_APP_STATE, createSampleSimulationData } from './data/defaults';
 import { loadAppState, normalizeAppState, saveAppState } from './utils/storage';
-import { clearAccessToken, googleSignIn, initAuth, logout } from './lib/auth';
+import {
+  clearAccessToken,
+  describeGoogleAuthError,
+  googleSignIn,
+  googleSignInRedirect,
+  initAuth,
+  logout,
+} from './lib/auth';
 import {
   AuthStatusResponse,
   LocalAccountUser,
@@ -145,6 +152,7 @@ export default function App() {
   const [localAuthError, setLocalAuthError] = useState<string | null>(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [offerGoogleRedirect, setOfferGoogleRedirect] = useState(false);
   const [googleBannerNotice, setGoogleBannerNotice] = useState<string | null>(null);
 
   const localAuthActiveRef = useRef(false);
@@ -200,6 +208,12 @@ export default function App() {
           setAuthMode('none');
           setNeedsAuth(true);
         }
+        setIsCheckingAuth(false);
+      },
+      (err) => {
+        const info = describeGoogleAuthError(err);
+        setAuthNotice(info.message);
+        setOfferGoogleRedirect(false);
         setIsCheckingAuth(false);
       }
     );
@@ -326,6 +340,7 @@ export default function App() {
   const handleSignIn = async () => {
     setIsSigningIn(true);
     setAuthNotice(null);
+    setOfferGoogleRedirect(false);
     setLocalAuthError(null);
     try {
       const result = await googleSignIn();
@@ -338,14 +353,28 @@ export default function App() {
       }
     } catch (err) {
       console.error('Sign in failed:', err);
-      const message =
-        'Proses masuk dibatalkan atau jendela pop-up diblokir. Izinkan pop-up lalu coba kembali.';
+      const info = describeGoogleAuthError(err);
       if (localAuthActiveRef.current) {
-        setGoogleBannerNotice(message);
+        setGoogleBannerNotice(info.message);
       } else {
-        setAuthNotice(message);
+        setAuthNotice(info.message);
+        setOfferGoogleRedirect(info.offerRedirect);
       }
     } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleSignInRedirect = async () => {
+    setIsSigningIn(true);
+    setAuthNotice(null);
+    setOfferGoogleRedirect(false);
+    try {
+      await googleSignInRedirect();
+    } catch (err) {
+      console.error('Redirect sign in failed:', err);
+      const info = describeGoogleAuthError(err);
+      setAuthNotice(info.message);
       setIsSigningIn(false);
     }
   };
@@ -571,6 +600,8 @@ export default function App() {
     return (
       <SignedOutLanding
         onSignIn={handleSignIn}
+        onSignInRedirect={handleSignInRedirect}
+        showRedirectFallback={offerGoogleRedirect}
         isSigningIn={isSigningIn}
         notice={authNotice}
         authStatus={authStatus}
