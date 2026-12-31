@@ -21,15 +21,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Prepare static HTML folder
+        id: prep
+        run: |
+          if [ -f "docs/index.html" ]; then
+            echo "Using pre-built docs/ static bundle."
+            echo "path=docs" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs/index.html not found; building from source..."
+            echo "path=dist" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js (fallback build only)
+        if: steps.prep.outputs.path == 'dist'
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install dependencies
+      - name: Install dependencies (fallback build only)
+        if: steps.prep.outputs.path == 'dist'
         run: npm install --legacy-peer-deps
 
-      - name: Build static HTML bundle for GitHub Pages
+      - name: Build static HTML bundle for GitHub Pages (fallback build only)
+        if: steps.prep.outputs.path == 'dist'
         env:
           GITHUB_PAGES: 'true'
         run: npm run build
@@ -37,7 +51,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ${{ steps.prep.outputs.path }}
 
   deploy:
     environment:
