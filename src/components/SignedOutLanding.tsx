@@ -422,7 +422,11 @@ export function SignedOutLanding({
 
               <div className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
                 <Database className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
-                <span>Database aplikasi terhubung otomatis setelah Anda masuk.</span>
+                <span>
+                  {onEnterBrowserMode
+                    ? 'Akun & data tersimpan otomatis di penyimpanan lokal browser perangkat ini.'
+                    : 'Database aplikasi terhubung otomatis setelah Anda masuk.'}
+                </span>
               </div>
             </div>
 

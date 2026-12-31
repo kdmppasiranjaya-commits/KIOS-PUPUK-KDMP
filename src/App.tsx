@@ -48,6 +48,12 @@ import {
   saveServerDbState,
   setLocalSessionToken,
 } from './lib/localAuth';
+import {
+  hasBrowserAccounts,
+  isStaticPagesHost,
+  loginBrowserAccount,
+  registerBrowserAccount,
+} from './lib/browserLocalAuth';
 import firebaseConfig from '../firebase-applet-config.json';
 import { SignedOutLanding } from './components/SignedOutLanding';
 import { OverviewView } from './components/OverviewView';
@@ -147,7 +153,15 @@ export default function App() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [localUser, setLocalUser] = useState<LocalAccountUser | null>(null);
   const [localToken, setLocalToken] = useState<string | null>(null);
-  const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
+  const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(() =>
+    isStaticPagesHost()
+      ? {
+          hasAccounts: hasBrowserAccounts(),
+          databaseConnected: false,
+          hasSavedData: true,
+        }
+      : null
+  );
   const [serverDbHydrated, setServerDbHydrated] = useState(false);
   const [localAuthBusy, setLocalAuthBusy] = useState(false);
   const [localAuthError, setLocalAuthError] = useState<string | null>(null);
@@ -155,7 +169,9 @@ export default function App() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [offerGoogleRedirect, setOfferGoogleRedirect] = useState(false);
   const [showFirebaseDomainLink, setShowFirebaseDomainLink] = useState(false);
-  const [isStaticGitHubPages, setIsStaticGitHubPages] = useState(false);
+  const [isStaticGitHubPages, setIsStaticGitHubPages] = useState<boolean>(() =>
+    isStaticPagesHost()
+  );
   const [googleBannerNotice, setGoogleBannerNotice] = useState<string | null>(null);
 
   const localAuthActiveRef = useRef(false);
@@ -186,22 +202,18 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchAuthStatus()
-      .then((status) => {
-        if (!cancelled) {
-          setAuthStatus(status);
-          setIsStaticGitHubPages(false);
-        }
-      })
-      .catch(() => {
-        if (
-          !cancelled &&
-          typeof window !== 'undefined' &&
-          window.location.hostname.endsWith('.github.io')
-        ) {
-          setIsStaticGitHubPages(true);
-        }
-      });
+    if (!isStaticPagesHost()) {
+      fetchAuthStatus()
+        .then((status) => {
+          if (!cancelled) {
+            setAuthStatus(status);
+            setIsStaticGitHubPages(false);
+          }
+        })
+        .catch(() => {
+          // Keep server mode on non-static hosts; real errors surface cleanly on submit
+        });
+    }
 
     const unsubscribe = initAuth(
       (signedInUser, token) => {
@@ -314,6 +326,15 @@ export default function App() {
     setLocalAuthError(null);
     setAuthNotice(null);
     try {
+      if (isStaticGitHubPages || isStaticPagesHost()) {
+        const result = await loginBrowserAccount(input);
+        localAuthActiveRef.current = true;
+        setLocalUser(result.user);
+        setAuthMode('browser');
+        setGoogleBannerNotice(null);
+        setNeedsAuth(false);
+        return;
+      }
       const result = await loginLocalAccount(input);
       await hydrateAndEnterLocalSession(result.token, result.user);
     } catch (err) {
@@ -337,6 +358,29 @@ export default function App() {
     setLocalAuthError(null);
     setAuthNotice(null);
     try {
+      if (isStaticGitHubPages || isStaticPagesHost()) {
+        const result = await registerBrowserAccount(input);
+        if (result.initialNamaKios) {
+          setState((prev) => ({
+            ...prev,
+            settings: {
+              ...prev.settings,
+              namaKios: result.initialNamaKios || prev.settings.namaKios,
+            },
+          }));
+        }
+        localAuthActiveRef.current = true;
+        setLocalUser(result.user);
+        setAuthMode('browser');
+        setAuthStatus({
+          hasAccounts: true,
+          databaseConnected: false,
+          hasSavedData: true,
+        });
+        setGoogleBannerNotice(null);
+        setNeedsAuth(false);
+        return;
+      }
       const result = await registerLocalAccount(input);
       await hydrateAndEnterLocalSession(result.token, result.user, result.initialNamaKios);
     } catch (err) {
@@ -410,6 +454,7 @@ export default function App() {
     const wasLocal = authMode === 'local';
     if (authMode === 'browser') {
       localAuthActiveRef.current = false;
+      setLocalUser(null);
     }
     if (wasLocal) {
       localAuthActiveRef.current = false;
@@ -427,9 +472,17 @@ export default function App() {
     setGoogleBannerNotice(null);
     setShowFirebaseDomainLink(false);
     setNeedsAuth(true);
-    fetchAuthStatus()
-      .then((status) => setAuthStatus(status))
-      .catch(() => {});
+    if (isStaticGitHubPages) {
+      setAuthStatus({
+        hasAccounts: hasBrowserAccounts(),
+        databaseConnected: false,
+        hasSavedData: true,
+      });
+    } else {
+      fetchAuthStatus()
+        .then((status) => setAuthStatus(status))
+        .catch(() => {});
+    }
   };
 
   const handleAuthExpired = () => {
@@ -654,13 +707,13 @@ export default function App() {
     authMode === 'local'
       ? localUser?.nama || 'Pengurus Kios'
       : authMode === 'browser'
-        ? 'Pengurus Kios'
+        ? localUser?.nama || 'Pengurus Kios'
         : user?.displayName || 'Pengurus Kios';
   const displayAccountEmail =
     authMode === 'local'
       ? localUser?.email || ''
       : authMode === 'browser'
-        ? 'Penyimpanan lokal browser'
+        ? localUser?.email || 'Penyimpanan lokal browser'
         : user?.email || '';
   const displayAccountRole =
     authMode === 'local'
@@ -668,7 +721,11 @@ export default function App() {
         ? 'Admin'
         : 'Petugas'
       : authMode === 'browser'
-        ? 'Lokal'
+        ? localUser?.role === 'admin'
+          ? 'Admin'
+          : localUser?.role === 'petugas'
+            ? 'Petugas'
+            : 'Lokal'
         : null;
 
   const currentNav = NAV_ITEMS.find((n) => n.id === activeView) || NAV_ITEMS[0];

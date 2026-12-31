@@ -66,7 +66,11 @@ export async function registerLocalAccount(input: {
   });
   const data = await parseJsonSafe(res);
   if (!res.ok) {
-    throw new Error(String(data.error || 'Gagal membuat akun baru.'));
+    const fallback =
+      res.status === 404 || res.status === 405
+        ? `Server akun tidak tersedia pada hosting statis ini (HTTP ${res.status}).`
+        : `Gagal membuat akun baru (HTTP ${res.status}).`;
+    throw new Error(String(data.error || fallback));
   }
   const token = String(data.token || '');
   setLocalSessionToken(token);
@@ -89,7 +93,11 @@ export async function loginLocalAccount(input: {
   });
   const data = await parseJsonSafe(res);
   if (!res.ok) {
-    throw new Error(String(data.error || 'Email atau kata sandi tidak cocok.'));
+    const fallback =
+      res.status === 404 || res.status === 405
+        ? `Server akun tidak tersedia pada hosting statis ini (HTTP ${res.status}).`
+        : `Email atau kata sandi tidak cocok (HTTP ${res.status}).`;
+    throw new Error(String(data.error || fallback));
   }
   const token = String(data.token || '');
   setLocalSessionToken(token);
